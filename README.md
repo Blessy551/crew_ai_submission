@@ -30,7 +30,7 @@ Interactive docs (Swagger) are available at `/docs`.
 | Route | Project | `input` should contain | Built with |
 |---|---|---|---|
 | `/agent1` | Blog post writer | A topic, e.g. `Benefits of urban rooftop gardens` | Crew: Researcher (DuckDuckGo search), Writer, Editor (FileWriterTool) |
-| `/agent2` | Competitor analysis | One or more `http(s)` URLs | Hierarchical Crew with a manager LLM; ScrapeWebsiteTool, search, FileWriterTool |
+| `/agent2` | Competitor analysis | One or more `http(s)` URLs | Hierarchical Crew with a manager LLM; sites scraped (ScrapeWebsiteTool) and news searched in parallel before the crew runs, FileWriterTool |
 | `/agent3` | Meeting notes | A meeting transcript | Crew: FileReadTool, 3 parallel (async) analysts, Formatter (FileWriterTool) |
 | `/agent4` | Data report | CSV text with a header row and at least one data row | Crew: custom CSV stats tool, structured (Pydantic) output, Analyst / Insight Writer / Reviewer |
 | `/agent5` | Customer support | A customer message | Flow: categorize → router → billing / access / other → resolve |
@@ -62,7 +62,7 @@ Sample inputs used for testing:
 | Route | Sample `input` |
 |---|---|
 | agent1 | `Benefits of urban rooftop gardens` |
-| agent2 | `https://www.notion.com https://evernote.com https://obsidian.md` |
+| agent2 | `https://www.notion.com https://evernote.com` |
 | agent3 | `Priya: Let's review the Q3 launch. Rahul: Backend is on track but QA needs two more days. Priya: Okay, we decided to move the launch from Oct 10 to Oct 14. Rahul: I will finish the API tests by Oct 8.` |
 | agent4 | `date,region,product,units,revenue\n2026-01-05,North,Widget,10,100.0\n2026-01-06,South,Widget,5,50.0\n2026-01-07,North,Gadget,3,90.0` |
 | agent5 | `I was charged twice for my subscription this month, please refund one payment.` |
@@ -77,7 +77,7 @@ Sample inputs used for testing:
 - **Framework:** FastAPI served by **uvicorn**. All routing lives in `app.py`.
 - **Agents:** CrewAI. Routes 1–4 are Crews, routes 5–10 are CrewAI Flows (`@start`, `@listen`, `@router`, `or_`, `and_`).
 - **Tools:** `FileWriterTool`, `FileReadTool`, `ScrapeWebsiteTool` (crewai-tools), plus two custom tools: a DuckDuckGo search (`ddgs`) and a CSV stats tool (stdlib `csv`).
-- **LLM:** Gemini, default `gemini/gemini-3.1-flash-lite-preview`. On 503 / 429 errors a request is retried on fallback Gemini models. Override the primary model with the `GEMINI_MODEL` env var.
+- **LLM:** Gemini, default `gemini/gemini-3.1-flash-lite` (stable release; preview models return 503 more often). On 503 / 429 errors a request is retried on fallback Gemini models. Override the primary model with the `GEMINI_MODEL` env var.
 
 ## Run locally
 
