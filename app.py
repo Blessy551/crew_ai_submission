@@ -4,6 +4,7 @@ import os
 import re
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
 from datetime import datetime
 
@@ -46,9 +47,10 @@ def index():
             "docs": "/docs", "openapi": "/openapi.json", "routes": routes}
 
 
-# Free tier = ~20 requests/day PER MODEL and preview models 503 often, so retries walk this list.
+# Free tier = ~20 requests/day PER MODEL and preview models 503 often, so the primary is the
+# stable (GA) model and retries walk this list.
 MODELS = [
-    os.getenv("GEMINI_MODEL", "gemini/gemini-3.1-flash-lite-preview"),
+    os.getenv("GEMINI_MODEL", "gemini/gemini-3.1-flash-lite"),
     "gemini/gemini-3.5-flash-lite",
     "gemini/gemini-3-flash-preview",
     "gemini/gemini-flash-lite-latest",
@@ -128,39 +130,67 @@ def agent1(body: In = ex("Benefits of urban rooftop gardens")):
 
 
 # ---------- agent2: Competitor Analysis Crew (hierarchical) ----------
+def _fetch_site(url: str) -> str:
+    """Scrape one site and keep the first ~5k characters (whole homepages slow every LLM call)."""
+    try:
+        return str(ScrapeWebsiteTool().run(website_url=url))[:5000]
+    except Exception as e:
+        return f"Could not fetch the page ({type(e).__name__})."
+
+
+def _fetch_news(url: str) -> str:
+    domain = re.sub(r"^https?://(www\.)?", "", url).split("/")[0]
+    try:
+        return search.run(query=f"{domain} news announcement launch")
+    except Exception as e:
+        return f"News search failed ({type(e).__name__})."
+
+
 def competitor_analysis(text: str) -> str:
-    urls = re.findall(r"https?://\S+", text)
+    urls = list(dict.fromkeys(u.rstrip(".,;)") for u in re.findall(r"https?://\S+", text)))
     if not urls:
         raise HTTPException(400, "input must contain at least one http(s) URL")
+    # Scrape every site and search its news in parallel, in plain Python, before the crew starts.
+    # Agents then work from this text instead of looping over tool calls (the slowest part).
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        page_jobs = [pool.submit(_fetch_site, u) for u in urls]
+        news_jobs = [pool.submit(_fetch_news, u) for u in urls]
+        pages = [j.result() for j in page_jobs]
+        news_found = [j.result() for j in news_jobs]
+    site_text = "\n\n".join(f"### {u}\n{p}" for u, p in zip(urls, pages))
+    news_text = "\n\n".join(f"### {u}\n{n}" for u, n in zip(urls, news_found))
     m = llm()
+    cap = dict(llm=m, max_iter=4)  # cap reasoning loops per agent
     scraper = Agent(
-        role="Site Scraper", goal="Extract what each competitor sells and how they position it",
-        backstory="Reads competitor websites and reports only what is on the page.",
-        tools=[ScrapeWebsiteTool()], llm=m,
+        role="Site Analyst", goal="Extract what each competitor sells and how they position it",
+        backstory="Reads scraped competitor websites and reports only what is on the page.", **cap,
     )
     pricing = Agent(
         role="Pricing Analyst", goal="Summarise plans and prices for each competitor",
-        backstory="Compares pricing tiers precisely and notes when prices are not public.", llm=m,
+        backstory="Compares pricing tiers precisely and notes when prices are not public.", **cap,
     )
     news = Agent(
-        role="News Analyst", goal="Find recent news and launches for each competitor",
-        backstory="Tracks competitor announcements on the web.", tools=[search], llm=m,
+        role="News Analyst", goal="Pick out recent news and launches for each competitor",
+        backstory="Tracks competitor announcements from search results.", **cap,
     )
     strategist = Agent(
         role="Strategist", goal="Turn the findings into a clear SWOT-style competitor report",
         backstory="A product strategist who writes concise, decision-ready reports.",
-        tools=[FileWriterTool()], llm=m,
+        tools=[FileWriterTool()], **cap,
     )
     t1 = Task(
-        description=f"Scrape these competitor sites and summarise products and positioning:\n{text}",
+        description=f"Summarise products and positioning for each competitor from this scraped site text:\n\n{site_text}",
         expected_output="Per competitor: products, target customers, key claims.",
     )
     t2 = Task(
-        description=f"Using the scraped info, list plans and pricing per competitor. Competitors:\n{text}",
+        description=(
+            "Using the scraped site text below and the site summaries, list plans and pricing per "
+            f"competitor. Say 'not public' when no prices are shown.\n\n{site_text}"
+        ),
         expected_output="Per competitor: plans, prices, or 'not public'.", context=[t1],
     )
     t3 = Task(
-        description=f"Search for recent news about each competitor:\n{text}",
+        description=f"From these web search results, pick 2-3 recent news items per competitor:\n\n{news_text}",
         expected_output="Per competitor: 2-3 recent items with dates and links.",
     )
     t4 = Task(
