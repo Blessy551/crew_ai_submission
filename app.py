@@ -149,7 +149,8 @@ def _fetch_news(url: str) -> str:
 def competitor_analysis(text: str) -> str:
     urls = list(dict.fromkeys(u.rstrip(".,;)") for u in re.findall(r"https?://\S+", text)))
     if not urls:
-        raise HTTPException(400, "input must contain at least one http(s) URL")
+        return ("No competitor URLs found in the input. Send one or more http(s) URLs, e.g. "
+                "'https://www.notion.com https://evernote.com'.")
     # Scrape every site and search its news in parallel, in plain Python, before the crew starts.
     # Agents then work from this text instead of looping over tool calls (the slowest part).
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -316,7 +317,8 @@ def data_report(csv_text: str) -> str:
         rows = list(csv.DictReader(io.StringIO(csv_text)))
         assert len(rows) >= 1 and len(rows[0]) >= 2
     except Exception:
-        raise HTTPException(400, "input must be valid CSV text (header row + data rows)")
+        return ("The input is not CSV data. Send CSV text with a header row and at least one data row, e.g. "
+                "'date,region,units\\n2026-01-05,North,10'.")
     os.makedirs("output", exist_ok=True)
     path = f"output/data_{uuid.uuid4().hex[:8]}.csv"
     with open(path, "w", encoding="utf-8") as f:
@@ -704,7 +706,7 @@ class LeadFlow(Flow[LeadState]):
 def agent9(body: In = ex("Stripe https://stripe.com")):
     def go(t: str) -> str:
         if not re.search(r"https?://\S+", t):
-            raise HTTPException(400, "input must contain the lead's website URL, e.g. 'Acme Corp https://acme.com'")
+            return "No website URL found in the input. Send the lead's name and website, e.g. 'Acme Corp https://acme.com'."
         return run_flow(LeadFlow, name=t)
 
     return run(go, body.input)

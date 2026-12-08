@@ -22,7 +22,8 @@ Response (200):
 { "output": "..." }
 ```
 
-Errors: `400` with `{"detail": "..."}` for empty or invalid input, `500` with `{"detail": "..."}` if the run fails.
+Input that a route can't use (e.g. `{"input": "hello"}` on `/agent2`, `/agent4` or `/agent9`, which need URLs or CSV) returns `200` with a usage hint in `output`.
+Errors: `400` with `{"detail": "..."}` for empty input, `500` with `{"detail": "..."}` if the run fails.
 Interactive docs (Swagger) are available at `/docs`.
 
 ## Routes
