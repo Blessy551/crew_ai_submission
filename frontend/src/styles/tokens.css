@@ -1,0 +1,44 @@
+/*
+ * Design tokens for The Agent Inventory.
+ * Raw values live here; globals.css maps them into Tailwind's theme so
+ * utilities like bg-oak-dark / text-parchment / font-pixel resolve to them.
+ */
+:root {
+  /* Primary palette */
+  --color-obsidian: #191919;
+  --color-oak-deep: #382a20;
+  --color-oak-dark: #49372a;
+  --color-parchment: #e8d9bd;
+  --color-sand: #c6b18d;
+  --color-gold: #d8a74f;
+  --color-enchant: #a879f5;
+  --color-emerald: #42b883;
+  --color-diamond: #75dde8;
+  --color-slot-bg: #3c3935;
+  --color-slot-border: #82796d;
+
+  /* Derived bevel shades for pixel borders (Minecraft-style light top-left, dark bottom-right) */
+  --bevel-light: rgb(255 255 255 / 0.18);
+  --bevel-dark: rgb(0 0 0 / 0.45);
+
+  /* Typography */
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace;
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+
+  /* Pixel grid unit: borders and offsets step in multiples of this */
+  --px: 3px;
+
+  /* Inventory slot size: all ten slots fit the viewport down to ~320px wide */
+  --slot-size: clamp(26px, calc((100vw - 104px) / 10), 56px);
+
+  /* Motion */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --duration-fast: 120ms;
+
+  /* Layering */
+  --z-background: 0;
+  --z-overlay: 1;
+  --z-content: 10;
+  --z-nav: 20;
+}
