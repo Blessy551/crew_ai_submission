@@ -1,0 +1,179 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Map design tokens into Tailwind utilities (bg-*, text-*, border-*, font-*). */
+@theme inline {
+  --color-obsidian: var(--color-obsidian);
+  --color-oak-deep: var(--color-oak-deep);
+  --color-oak-dark: var(--color-oak-dark);
+  --color-parchment: var(--color-parchment);
+  --color-sand: var(--color-sand);
+  --color-gold: var(--color-gold);
+  --color-enchant: var(--color-enchant);
+  --color-emerald: var(--color-emerald);
+  --color-diamond: var(--color-diamond);
+  --color-slot-bg: var(--color-slot-bg);
+  --color-slot-border: var(--color-slot-border);
+
+  --font-pixel: var(--font-pixel);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+@layer base {
+  html {
+    background: var(--color-obsidian);
+    color: var(--color-parchment);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* Guard against any horizontal overflow from full-bleed canvases. */
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-obsidian);
+  }
+
+  :focus-visible {
+    outline: var(--px) solid var(--color-gold);
+    outline-offset: var(--px);
+  }
+
+  @media (max-width: 640px) {
+    :root {
+      --px: 2px;
+    }
+  }
+}
+
+@layer components {
+  /* Tiny pixel-font labels. Never use for paragraphs. */
+  .pixel-label {
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    line-height: 1.6;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    /* Crisp 1px drop shadow, like Minecraft HUD text */
+    text-shadow: 2px 2px 0 rgb(0 0 0 / 0.55);
+  }
+
+  /*
+   * Stepped "notched corner" frame. The outer box-shadows draw a border
+   * that skips the four corner pixels, which reads as pixel art rather
+   * than a rounded or square CSS border.
+   */
+  .pixel-frame {
+    --frame-color: var(--color-obsidian);
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 var(--frame-color),
+      0 var(--px) 0 0 var(--frame-color),
+      calc(var(--px) * -1) 0 0 0 var(--frame-color),
+      var(--px) 0 0 0 var(--frame-color),
+      inset var(--px) var(--px) 0 0 var(--bevel-light),
+      inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--bevel-dark);
+  }
+
+  /* Minecraft-style chunky button: raised bevel, presses down on :active. */
+  .pixel-button {
+    --frame-color: var(--color-obsidian);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    background: var(--color-oak-dark);
+    color: var(--color-parchment);
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 rgb(0 0 0 / 0.55);
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 var(--frame-color),
+      0 var(--px) 0 0 var(--frame-color),
+      calc(var(--px) * -1) 0 0 0 var(--frame-color),
+      var(--px) 0 0 0 var(--frame-color),
+      inset var(--px) var(--px) 0 0 rgb(255 255 255 / 0.22),
+      inset calc(var(--px) * -1) calc(var(--px) * -2) 0 0 rgb(0 0 0 / 0.45);
+    transition:
+      background-color var(--duration-fast) steps(2),
+      color var(--duration-fast) steps(2),
+      transform var(--duration-fast) steps(2);
+  }
+
+  .pixel-button:hover {
+    background: var(--color-oak-deep);
+    color: var(--color-gold);
+    --frame-color: var(--color-gold);
+  }
+
+  .pixel-button:active {
+    transform: translateY(var(--px));
+  }
+
+  /* Recessed inventory slot (dark top-left, light bottom-right, like the original HUD). */
+  .inventory-slot {
+    position: relative;
+    width: var(--slot-size);
+    height: var(--slot-size);
+    flex: none;
+    background: var(--color-slot-bg);
+    box-shadow:
+      inset var(--px) var(--px) 0 0 rgb(0 0 0 / 0.55),
+      inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 rgb(255 255 255 / 0.12),
+      0 0 0 var(--px) var(--color-slot-border);
+    transition: background-color var(--duration-fast) steps(2);
+  }
+
+  .inventory-slot:hover {
+    background: color-mix(in srgb, var(--color-slot-bg) 80%, var(--color-parchment));
+  }
+
+  /* Selection frame: thicker, brighter, sits outside the slot like Minecraft's selector. */
+  .inventory-slot[data-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--px) * -2);
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 var(--px) var(--color-gold),
+      inset 0 0 0 calc(var(--px) * 2) rgb(0 0 0 / 0.6),
+      0 0 0 var(--px) var(--color-parchment);
+  }
+}
+
+/* Custom pixel cursor: desktop fine pointers only. CustomCursor.jsx sets the vars. */
+@media (hover: hover) and (pointer: fine) {
+  html.has-pixel-cursor,
+  html.has-pixel-cursor body {
+    cursor: var(--cursor-default), auto;
+  }
+
+  html.has-pixel-cursor :is(a, button, [role='button'], summary, label[for], select, [data-cursor='pointer']) {
+    cursor: var(--cursor-pointer), pointer;
+  }
+
+  /* Never override text editing or selection affordances. */
+  html.has-pixel-cursor :is(input:not([type='button'], [type='submit'], [type='checkbox'], [type='radio']), textarea, [contenteditable='true']) {
+    cursor: text;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
