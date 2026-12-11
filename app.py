@@ -15,11 +15,22 @@ from crewai_tools import FileReadTool, FileWriterTool, ScrapeWebsiteTool
 from ddgs import DDGS
 from dotenv import load_dotenv
 from fastapi import Body, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 load_dotenv()
 
 app = FastAPI(title="CrewAI Projects")
+
+# Browser frontends on other origins (e.g. the Agent Inventory showcase) need CORS.
+# CORS_ORIGINS = comma-separated list of allowed origins; local Vite dev servers are always allowed.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+    + ["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 class In(BaseModel):
