@@ -26,6 +26,8 @@ Input that a route can't use (e.g. `{"input": "hello"}` on `/agent2`, `/agent4` 
 Errors: `400` with `{"detail": "..."}` for empty input, `500` with `{"detail": "..."}` if the run fails.
 Interactive docs (Swagger) are available at `/docs`.
 
+**CORS:** browser apps on other origins must be listed in the `CORS_ORIGINS` environment variable (comma-separated, e.g. `https://my-frontend.example.com`). `http://localhost:5173` is always allowed for local development.
+
 ## Routes
 
 | Route | Project | `input` should contain | Built with |
